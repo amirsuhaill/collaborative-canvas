@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collaborative Canvas - Real-time Drawing</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Connection Status -->
+    <div id="connection-status" class="connection-status disconnected">
+        <span class="status-dot"></span>
+        <span class="status-text">Connecting...</span>
+    </div>
+
+    <!-- Main Canvas -->
+    <canvas id="canvas"></canvas>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <div class="toolbar-section">
+            <h3 class="toolbar-title">Tools</h3>
+            <div class="tool-group">
+                <button type="button" class="tool-btn active" data-tool="brush" title="Brush (B)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                        <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                        <path d="M2 2l7.586 7.586" />
+                    </svg>
+                </button>
+                <button type="button" class="tool-btn" data-tool="eraser" title="Eraser (E)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 20H7L3 16l10-10 8 8-1 6z" />
+                        <path d="M16 16l4 4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="toolbar-section">
+            <h3 class="toolbar-title">Color</h3>
+            <div class="color-picker-container">
+                <!-- Current Color Display -->
+                <div class="color-display">
+                    <div id="current-color" class="current-color-box"></div>
+                    <div class="color-hex-display">
+                        <span id="color-hex-text">#FF6B6B</span>
+                    </div>
+                </div>
+
+                <!-- Saturation/Lightness Picker -->
+                <div class="sl-picker-container">
+                    <canvas id="sl-picker" width="200" height="150"></canvas>
+                    <div id="sl-cursor" class="sl-cursor"></div>
+                </div>
+
+                <!-- Hue Slider -->
+                <div class="hue-slider-container">
+                    <label class="slider-label">Hue</label>
+                    <input type="range" id="hue-slider" min="0" max="360" value="0" class="hue-slider">
+                </div>
+
+                <!-- RGB Sliders -->
+                <div class="rgb-sliders">
+                    <div class="rgb-slider-group">
+                        <label class="slider-label">R: <span id="r-value">255</span></label>
+                        <input type="range" id="r-slider" min="0" max="255" value="255" class="rgb-slider r-slider">
+                    </div>
+                    <div class="rgb-slider-group">
+                        <label class="slider-label">G: <span id="g-value">107</span></label>
+                        <input type="range" id="g-slider" min="0" max="255" value="107" class="rgb-slider g-slider">
+                    </div>
+                    <div class="rgb-slider-group">
+                        <label class="slider-label">B: <span id="b-value">107</span></label>
+                        <input type="range" id="b-slider" min="0" max="255" value="107" class="rgb-slider b-slider">
+                    </div>
+                </div>
+
+                <!-- Hex Input -->
+                <div class="hex-input-container">
+                    <label class="slider-label">Hex</label>
+                    <input type="text" id="hex-input" value="#FF6B6B" class="hex-input" maxlength="7">
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="color-presets">
+                    <button type="button" class="color-preset" style="background: #000000" data-color="#000000"
+                        title="Black"></button>
+                    <button type="button" class="color-preset" style="background: #FFFFFF; border: 1px solid #ccc;"
+                        data-color="#FFFFFF" title="White"></button>
+                    <button type="button" class="color-preset" style="background: #FF0000" data-color="#FF0000"
+                        title="Red"></button>
+                    <button type="button" class="color-preset" style="background: #00FF00" data-color="#00FF00"
+                        title="Green"></button>
+                    <button type="button" class="color-preset" style="background: #0000FF" data-color="#0000FF"
+                        title="Blue"></button>
+                    <button type="button" class="color-preset" style="background: #FFFF00" data-color="#FFFF00"
+                        title="Yellow"></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar-section">
+            <h3 class="toolbar-title">Stroke Width</h3>
+            <div class="slider-container">
+                <input type="range" id="stroke-width" min="1" max="50" value="5" class="slider">
+                <span class="slider-value">5px</span>
+            </div>
+        </div>
+
+        <div class="toolbar-section">
+            <h3 class="toolbar-title">Actions</h3>
+            <div class="action-group">
+                <button type="button" id="undo-btn" class="action-btn" title="Undo (Ctrl+Z)" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 7v6h6" />
+                        <path d="M21 17a9 9 0 00-9-9 9 9 0 00-6 2.3L3 13" />
+                    </svg>
+                    Undo
+                </button>
+                <button type="button" id="redo-btn" class="action-btn" title="Redo (Ctrl+Y)" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 7v6h-6" />
+                        <path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7" />
+                    </svg>
+                    Redo
+                </button>
+                <button type="button" id="clear-btn" class="action-btn danger" title="Clear Canvas">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                    </svg>
+                    Clear
+                </button>
+                <button type="button" id="download-btn" class="action-btn" title="Download Canvas">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User List Sidebar -->
+    <div class="user-sidebar">
+        <h3 class="sidebar-title">Online Users</h3>
+        <div id="user-list" class="user-list">
+            <!-- Users will be added dynamically -->
+        </div>
+    </div>
+
+    <!-- Remote Cursors Container -->
+    <div id="cursors-container"></div>
+
+    <!-- Room Info Modal (shown on load) -->
+    <div id="room-modal" class="modal">
+        <div class="modal-content">
+            <h2>Join Drawing Room</h2>
+            <div class="form-group">
+                <label for="user-name">Your Name</label>
+                <input type="text" id="user-name" placeholder="Enter your name" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="room-id">Room ID</label>
+                <input type="text" id="room-id" placeholder="Enter room ID or leave blank for default"
+                    autocomplete="off">
+            </div>
+            <button type="button" id="join-btn" class="primary-btn">Join Room</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="canvas.js"></script>
+    <script src="websocket.js"></script>
+    <script src="main.js"></script>
+</body>
+
+</html>
